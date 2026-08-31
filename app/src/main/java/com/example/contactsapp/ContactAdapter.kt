@@ -11,11 +11,12 @@ import android.widget.TextView
 
 class ContactAdapter(
     context: Context,
-    private val allContacts: List<Contact>
+    contacts: List<Contact>
 ) : BaseAdapter(), Filterable {
 
     private val inflater = LayoutInflater.from(context)
-    private var filteredContacts: List<Contact> = allContacts
+    private val allContacts: List<Contact> = contacts.toList()
+    private var filteredContacts: List<Contact> = allContacts.toList()
 
     override fun getCount(): Int = filteredContacts.size
 
@@ -42,8 +43,8 @@ class ContactAdapter(
 
         val contact = getItem(position)
         holder.nameText.text = contact.name
-        holder.phoneText.text = contact.phone
-        holder.emailText.text = contact.email
+        holder.phoneText.text = contact.phone.ifBlank { parent.context.getString(R.string.no_phone) }
+        holder.emailText.text = contact.email.ifBlank { parent.context.getString(R.string.no_email) }
 
         return view
     }
@@ -67,7 +68,7 @@ class ContactAdapter(
 
         @Suppress("UNCHECKED_CAST")
         override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
-            filteredContacts = results?.values as? List<Contact> ?: emptyList()
+            filteredContacts = (results?.values as? List<Contact>)?.toList() ?: emptyList()
             notifyDataSetChanged()
         }
     }

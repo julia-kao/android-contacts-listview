@@ -10,6 +10,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
@@ -34,7 +38,7 @@ class MainActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED
 
         if (granted) {
-            setupListView(loadContacts())
+            loadContactsAsync()
         } else {
             ActivityCompat.requestPermissions(
                 this,
@@ -54,9 +58,24 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == REQUEST_READ_CONTACTS) {
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             if (granted) {
-                setupListView(loadContacts())
+                loadContactsAsync()
             } else {
                 Toast.makeText(this, getString(R.string.permission_denied), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun loadContactsAsync() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val contacts = loadContacts()
+                withContext(Dispatchers.Main) {
+                    setupListView(contacts)
+                }
+            } catch (_: SecurityException) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, getString(R.string.permission_denied), Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -88,8 +107,8 @@ class MainActivity : AppCompatActivity() {
                 contacts.add(
                     Contact(
                         name = name,
-                        phone = phone.ifBlank { getString(R.string.no_phone) },
-                        email = email.ifBlank { getString(R.string.no_email) }
+                        phone = phone,
+                        email = email
                     )
                 )
             }
